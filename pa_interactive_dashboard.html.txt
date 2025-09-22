@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive PA Dashboard - โรงเรียนร่ำเปิงวิทยา</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Red, White, and Slate -->
+    <!-- Application Structure Plan: A complete redesign based on user feedback. The structure is now a 3-part SPA. Part 1 is the landing page. Part 2 is the main dashboard, organized into three primary tabs: "ข้อตกลงฯ" (Agreement), "ผลการดำเนินงาน" (Performance), and "ประเด็นท้าทาย" (Challenges). The "Performance" and "Challenges" tabs have their own nested sub-navigation. This hierarchical structure directly maps to the formal evaluation process, making it intuitive for assessors. It separates static legal information (Agreement) from dynamic performance data (Performance) and in-depth project descriptions (Challenges), which is a much clearer information architecture. -->
+    <!-- Visualization & Content Choices: Report Info -> Workload details. Goal -> Formal presentation. Viz -> Styled text sections. Justification -> Readability for official data. Report Info -> Performance Data. Goal -> Compare and explore details. Viz -> Horizontal Bar Charts within sub-tabs. Interaction -> Main tabs switch sections, sub-tabs switch specific charts/details. Justification -> Sub-tabs prevent an overwhelmingly long page and allow focused analysis of each area. Report Info -> Challenge details. Goal -> In-depth explanation. Viz -> Text sections with diagrams within sub-tabs. Interaction -> Sub-tabs separate the two challenges and their connection. Justification -> Allows for a deep, uninterrupted dive into each strategic initiative. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .chart-container-small {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .chart-container-large {
+             position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 500px;
+        }
+        .main-nav-link {
+            transition: all 0.3s ease;
+        }
+        .main-nav-link.active {
+            border-bottom-color: #dc2626;
+            color: #b91c1c;
+            font-weight: 700;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .tick-box {
+             display: inline-block;
+             width: 1.25rem;
+             height: 1.25rem;
+             border: 2px solid #991b1b;
+             margin-right: 0.5rem;
+             text-align: center;
+             line-height: 1.25rem;
+             font-weight: bold;
+             color: #991b1b;
+        }
+        .infographic-chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 400px;
+        }
+        .bar-chart-container {
+            position: relative;
+            width: 100%;
+            height: 320px;
+            max-height: 400px;
+        }
+        .arrow {
+            font-size: 2.5rem;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div id="landing" class="min-h-screen flex flex-col items-center justify-center bg-white p-6 text-center">
+        <img src="https://i.postimg.cc/7hyzLjjr/547581.jpg" alt="ภาพหน้าปก นายพิศาล ประเสริฐสิทธิ์" class="w-48 h-48 rounded-full object-cover shadow-lg mb-6 border-4 border-red-100">
+        <h1 class="text-4xl md:text-5xl font-bold text-red-800">รายงานผลการประเมินการปฏิบัติงาน (PA)</h1>
+        <h2 class="text-2xl md:text-3xl font-semibold text-slate-700 mt-2">ปีงบประมาณ 2568</h2>
+        <p class="text-xl text-slate-600 mt-4">นายพิศาล ประเสริฐสิทธิ์ | ผู้อำนวยการโรงเรียนร่ำเปิงวิทยา</p>
+        <button onclick="document.getElementById('dashboard-wrapper').scrollIntoView();" class="mt-8 px-8 py-3 bg-red-600 text-white font-bold rounded-lg shadow-md hover:bg-red-700 transition-transform transform hover:scale-105">
+            เข้าสู่รายงาน
+        </button>
+    </div>
+
+    <div id="dashboard-wrapper" class="container mx-auto px-4 py-6 md:px-6 md:py-8">
+
+        <nav id="main-nav" class="bg-white rounded-lg shadow-md mb-8 sticky top-0 z-20 overflow-x-auto">
+            <div class="flex border-b border-slate-200 whitespace-nowrap">
+                <button data-content-id="agreement" class="main-nav-link p-4 border-b-2 border-transparent text-slate-600 hover:bg-slate-50 active">1. ข้อตกลงในการพัฒนางาน</button>
+                <button data-content-id="performance-hub" class="main-nav-link p-4 border-b-2 border-transparent text-slate-600 hover:bg-slate-50">2. ผลการดำเนินงานรายด้าน</button>
+                <button data-content-id="challenges-hub" class="main-nav-link p-4 border-b-2 border-transparent text-slate-600 hover:bg-slate-50">3. ประเด็นท้าทาย</button>
+                <button data-content-id="challenge-process" class="main-nav-link p-4 border-b-2 border-transparent text-slate-600 hover:bg-slate-50">4. กระบวนการประเด็นท้าทาย</button>
+            </div>
+        </nav>
+
+        <main id="main-content-container">
+            <div id="agreement" class="content-section active bg-white p-6 md:p-8 rounded-lg shadow">
+                <h2 class="text-2xl font-bold text-red-800 mb-6 border-b pb-4">ส่วนที่ 1: ข้อตกลงในการพัฒนางานตามมาตรฐานตำแหน่ง</h2>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-xl font-semibold text-slate-800 mb-3">ผู้จัดทำข้อตกลง</h3>
+                        <div class="grid md:grid-cols-2 gap-4 text-slate-700 p-4 border rounded-lg bg-slate-50">
+                            <p><strong>ชื่อ:</strong> นายพิศาล ประเสริฐสิทธิ์</p>
+                            <p><strong>ตำแหน่ง:</strong> ผู้อำนวยการสถานศึกษา วิทยฐานะชำนาญการพิเศษ</p>
+                            <p><strong>สถานศึกษา:</strong> โรงเรียนร่ำเปิงวิทยา</p>
+                            <p><strong>สังกัด:</strong> สพป. เชียงใหม่ เขต 2</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-slate-800 mb-3">1. ภาระงาน</h3>
+                         <p class="text-slate-700 mb-4">
+                            ภาระงานด้านการบริหารวิชาการและความเป็นผู้นำทางวิชาการ, ด้านการบริหารจัดการสถานศึกษา, ด้านการบริหารการเปลี่ยนแปลงเชิงกลยุทธ์นวัตกรรม, ด้านการบริหารงานชุมชนและเครือข่าย และด้านการพัฒนาตนเองและวิชาชีพ เป็นไปตามที่ ก.ค.ศ. กำหนด
+                        </p>
+                        <div class="p-4 border rounded-lg bg-slate-50 space-y-4">
+                            <div class="flex items-center">
+                               <span class="tick-box">&#10003;</span><span>เต็มเวลา</span>
+                            </div>
+                            <div>
+                                <p class="font-semibold">ภาระงานด้านการบริหารวิชาการและความเป็นผู้นำทางวิชาการ จะมีการปฏิบัติการสอน <span class="text-red-700 font-bold text-lg">9</span> ชั่วโมง/สัปดาห์</p>
+                                <p class="text-sm text-slate-500">(ตามเกณฑ์ตำแหน่งผู้อำนวยการสถานศึกษา ไม่ต่ำกว่า 5 ชั่วโมง/สัปดาห์)</p>
+                            </div>
+                            <div class="mt-4 space-y-3 pl-6">
+                                <p class="font-semibold">โดยมีการปฏิบัติการสอน/จัดกิจกรรม ดังนี้</p>
+                                <div class="flex items-center"><span class="tick-box">&#10003;</span><span>สังเกตการสอนและสะท้อนผลการสอนร่วมกับครูในกิจกรรมเปิดชั้นเรียน: <span class="font-bold">2</span> ชั่วโมง/สัปดาห์</span></div>
+                                <div class="flex items-center"><span class="tick-box">&#10003;</span><span>เป็นผู้นำกิจกรรมแลกเปลี่ยนเรียนรู้ในชุมชนการเรียนรู้ทางวิชาชีพ (PLC): <span class="font-bold">4</span> ชั่วโมง/สัปดาห์</span></div>
+                                <div class="flex items-center"><span class="tick-box">&#10003;</span><span>นิเทศการสอนเพื่อเป็นพี่เลี้ยงการจัดกิจกรรมการเรียนรู้ให้กับครู: <span class="font-bold">2</span> ชั่วโมง/สัปดาห์</span></div>
+                                <div class="flex items-center"><span class="tick-box">&#10003;</span><span>จัดกิจกรรมเสริมการเรียนรู้และอบรมคุณธรรมจริยธรรมผู้เรียน: <span class="font-bold">1</span> ชั่วโมง/สัปดาห์</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="performance-hub" class="content-section bg-white p-6 md:p-8 rounded-lg shadow">
+                 <h2 class="text-2xl font-bold text-red-800 mb-6 border-b pb-4">เมนู: ผลการดำเนินงานรายด้าน</h2>
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button data-content-id="area1" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ด้านที่ 1: การบริหารวิชาการและความเป็นผู้นำทางวิชาการ</button>
+                    <button data-content-id="area2" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ด้านที่ 2: การบริหารจัดการสถานศึกษา</button>
+                    <button data-content-id="area3" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ด้านที่ 3: การบริหารการเปลี่ยนแปลงเชิงกลยุทธ์ฯ</button>
+                    <button data-content-id="area4" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ด้านที่ 4: การบริหารงานชุมชนและเครือข่าย</button>
+                    <button data-content-id="area5" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ด้านที่ 5: การพัฒนาตนเองและวิชาชีพ</button>
+                </div>
+            </div>
+            
+            <div id="challenges-hub" class="content-section bg-white p-6 md:p-8 rounded-lg shadow">
+                <h2 class="text-2xl font-bold text-red-800 mb-6 border-b pb-4">เมนู: ประเด็นท้าทาย</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button data-content-id="challenge1" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ประเด็นที่ 1: การขับเคลื่อน PLC ผสาน Design Thinking</button>
+                    <button data-content-id="challenge2" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">ประเด็นที่ 2: การแก้ไขปัญหาการอ่านไม่ออกเขียนไม่ได้</button>
+                    <button data-content-id="linking" class="hub-link w-full text-left p-4 bg-slate-50 hover:bg-red-100 rounded-lg transition">การเชื่อมโยง 2 ประเด็นท้าทาย</button>
+                </div>
+            </div>
+            
+            <div id="challenge-process" class="content-section" style="background-color: #f0fdfa;">
+                 <div class="container mx-auto p-4 sm:p-8 max-w-6xl">
+                    <header class="text-center mb-12">
+                        <h1 class="text-4xl md:text-5xl font-bold mb-2" style="color: #005f73;">สรุปผลการขับเคลื่อนประเด็นท้าทาย</h1>
+                        <p class="text-xl md:text-2xl font-semibold" style="color: #0a9396;">โรงเรียนร่ำเปิงวิทยา: จากกระบวนการพัฒนาครูสู่การแก้ปัญหาผู้เรียนอย่างยั่งยืน</p>
+                    </header>
+                    <main>
+                        <section id="challenge1-infographic" class="mb-16">
+                            <div class="bg-white rounded-2xl shadow-lg p-8">
+                                <h2 class="text-3xl font-bold text-center mb-8" style="color: #005f73;">ประเด็นท้าทายที่ 1: การขับเคลื่อน PLC ผสาน Design Thinking</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-center mb-10">
+                                    <div class="border-l-4 p-6 rounded-lg" style="border-color: #ee9b00; background-color: #fffbeb;">
+                                        <h3 class="text-2xl font-semibold mb-2" style="color: #ca6702;">ปัญหาตั้งต้น</h3>
+                                        <p class="text-lg text-gray-700">กระบวนการ PLC แบบเดิมยังขาดมิติเชิงสร้างสรรค์และการแก้ปัญหาที่เน้นความเข้าใจผู้เรียนอย่างลึกซึ้ง (Empathy) เพื่อตอบโจทย์ศตวรรษที่ 21</p>
+                                    </div>
+                                    <div class="border-l-4 p-6 rounded-lg" style="border-color: #0a9396; background-color: #f0fdfa;">
+                                        <h3 class="text-2xl font-semibold mb-2" style="color: #005f73;">เป้าหมายหลัก</h3>
+                                        <p class="text-lg text-gray-700">พัฒนารูปแบบ PLC ที่เสริมศักยภาพให้ครูสามารถ <strong>"ออกแบบนวัตกรรมการสอน"</strong> ที่ตอบสนองต่อผู้เรียนเป็นศูนย์กลางได้อย่างแท้จริง</p>
+                                    </div>
+                                </div>
+                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                    <div class="bg-white rounded-2xl p-8">
+                                        <h3 class="text-2xl font-bold text-center mb-6" style="color: #ca6702;">ผลลัพธ์เชิงปริมาณ</h3>
+                                        <div class="grid grid-cols-2 gap-6 text-center">
+                                            <div class="p-4 rounded-lg" style="background-color: #fffbeb;">
+                                                <span class="text-5xl font-bold" style="color: #ae2012;">100%</span>
+                                                <p class="font-semibold text-gray-700 mt-2">ครูและบุคลากรเข้าร่วมกระบวนการ</p>
+                                            </div>
+                                            <div class="p-4 rounded-lg" style="background-color: #fffbeb;">
+                                                <span class="text-5xl font-bold" style="color: #ae2012;">32</span>
+                                                <p class="font-semibold text-gray-700 mt-2">แผนการเรียนรู้ (นวัตกรรมใหม่)</p>
+                                            </div>
+                                            <div class="col-span-2 p-4 rounded-lg" style="background-color: #fffbeb;">
+                                                <div class="infographic-chart-container">
+                                                    <canvas id="competencyChart"></canvas>
+                                                </div>
+                                                <p class="font-semibold text-gray-700 mt-2 text-center">สมรรถนะครูด้านการสอนเชิงรุกเพิ่มขึ้น</p>
+                                            </div>
+                                             <div class="col-span-2 p-4 rounded-lg" style="background-color: #fffbeb;">
+                                                <span class="text-5xl font-bold" style="color: #ae2012;">100%</span>
+                                                <p class="font-semibold text-gray-700 mt-2">ผ่านการประเมิน PA ระดับ "ดีเด่น"</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                     <div class="bg-white rounded-2xl p-8">
+                                        <h3 class="text-2xl font-bold text-center mb-6" style="color: #005f73;">ผลลัพธ์เชิงคุณภาพ</h3>
+                                        <div class="space-y-6">
+                                            <div class="p-6 rounded-lg" style="background-color: #f0fdfa;">
+                                                <h4 class="text-xl font-bold" style="color: #0a9396;">🧠 การปรับเปลี่ยนกระบวนทัศน์</h4>
+                                                <p class="text-gray-700 mt-1">ครูเปลี่ยนบทบาทจาก "ผู้สอน" สู่ <strong>"ผู้ออกแบบประสบการณ์การเรียนรู้"</strong> ที่เริ่มต้นจากความเข้าใจผู้เรียน</p>
+                                            </div>
+                                            <div class="p-6 rounded-lg" style="background-color: #f0fdfa;">
+                                                <h4 class="text-xl font-bold" style="color: #0a9396;">🤝 วัฒนธรรมการทำงานร่วมกัน</h4>
+                                                <p class="text-gray-700 mt-1">เกิดการทำงานเป็นทีมที่แข็งแกร่ง ครูไว้วางใจในการเปิดชั้นเรียนและให้ข้อมูลป้อนกลับเชิงสร้างสรรค์</p>
+                                            </div>
+                                            <div class="p-6 rounded-lg" style="background-color: #f0fdfa;">
+                                                <h4 class="text-xl font-bold" style="color: #0a9396;">🧩 ทักษะการแก้ปัญหาที่ซับซ้อน</h4>
+                                                <p class="text-gray-700 mt-1">ครูสามารถวิเคราะห์ปัญหาและสร้างสรรค์แนวทางการสอนที่หลากหลายเพื่อตอบโจทย์ผู้เรียนแต่ละกลุ่มได้อย่างเป็นระบบ</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section id="challenge2-infographic" class="mb-16">
+                            <div class="bg-white rounded-2xl shadow-lg p-8">
+                                <h2 class="text-3xl font-bold text-center mb-8" style="color: #005f73;">ประเด็นท้าทายที่ 2: แก้ไขปัญหาการอ่านไม่ออกเขียนไม่ได้</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-center mb-10">
+                                    <div class="border-l-4 p-6 rounded-lg" style="border-color: #ee9b00; background-color: #fffbeb;">
+                                        <h3 class="text-2xl font-semibold mb-2" style="color: #ca6702;">สภาพปัญหา</h3>
+                                        <p class="text-lg text-gray-700">นักเรียนชั้น ป.1-3 มีปัญหาการอ่านเขียน ซึ่งกระทบต่อการเรียนรู้ทุกวิชา โดยมีสาเหตุจาก 4 ปัจจัย: ครู, ครอบครัว, กระบวนการสอน, และตัวผู้เรียน</p>
+                                    </div>
+                                    <div class="border-l-4 p-6 rounded-lg" style="border-color: #0a9396; background-color: #f0fdfa;">
+                                        <h3 class="text-2xl font-semibold mb-2" style="color: #005f73;">วัตถุประสงค์</h3>
+                                        <p class="text-lg text-gray-700">แก้ไขปัญหาให้หมดไป, ยกระดับผลสัมฤทธิ์, พัฒนาครู, สร้างความร่วมมือกับผู้ปกครอง และสร้างโรงเรียนต้นแบบที่ยั่งยืน</p>
+                                    </div>
+                                </div>
+                                <h3 class="text-2xl font-bold text-center mb-6" style="color: #005f73;">กระบวนการบริหารจัดการ (PDCA Cycle)</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-12">
+                                    <div class="bg-gray-100 p-4 rounded-lg">
+                                        <h4 class="font-bold text-xl text-gray-800">1. Plan (วางแผน)</h4>
+                                        <p>วิเคราะห์ข้อมูล, คัดกรองนักเรียน, ตั้งเป้าหมายชัดเจน (เช่น อ่านไม่ออก 8% → 0%), และออกแบบกิจกรรม</p>
+                                    </div>
+                                    <div class="bg-gray-100 p-4 rounded-lg">
+                                        <h4 class="font-bold text-xl text-gray-800">2. Do (ปฏิบัติ)</h4>
+                                        <p>จัดกิจกรรมสำหรับนักเรียน, ครู (PLC), และผู้ปกครอง พร้อมนำเทคโนโลยีและสื่อการสอนมาใช้จริง</p>
+                                    </div>
+                                    <div class="bg-gray-100 p-4 rounded-lg">
+                                        <h4 class="font-bold text-xl text-gray-800">3. Check (ตรวจสอบ)</h4>
+                                        <p>ประเมินผลนักเรียนทุกไตรมาส, รวบรวมข้อมูลจากครูและผู้ปกครอง, วิเคราะห์ผลเทียบกับเป้าหมาย</p>
+                                    </div>
+                                    <div class="bg-gray-100 p-4 rounded-lg">
+                                        <h4 class="font-bold text-xl text-gray-800">4. Act (ปรับปรุง)</h4>
+                                        <p>นำผลมาปรับปรุงแผนการสอนและกิจกรรม, ขยายผลแนวทางที่สำเร็จ, และวางแผนพัฒนาระยะยาว</p>
+                                    </div>
+                                </div>
+                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                    <div class="bg-white rounded-2xl p-8">
+                                        <h3 class="text-2xl font-bold text-center mb-6" style="color: #ca6702;">ผลลัพธ์เชิงปริมาณ</h3>
+                                        <div class="space-y-6">
+                                            <div class="p-4 rounded-lg" style="background-color: #fffbeb;">
+                                                <p class="font-semibold text-gray-700 mb-2 text-center">สถานะการอ่านออกเขียนได้ของนักเรียน</p>
+                                                <div class="bar-chart-container">
+                                                    <canvas id="literacyStatusChart"></canvas>
+                                                </div>
+                                            </div>
+                                            <div class="p-4 rounded-lg" style="background-color: #fffbeb;">
+                                                <p class="font-semibold text-gray-700 mb-2 text-center">การมีส่วนร่วมของผู้ปกครอง</p>
+                                                 <div class="bar-chart-container">
+                                                    <canvas id="parentInvolvementChart"></canvas>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                     <div class="bg-white rounded-2xl p-8">
+                                        <h3 class="text-2xl font-bold text-center mb-6" style="color: #005f73;">ผลลัพธ์เชิงคุณภาพ</h3>
+                                        <div class="space-y-6">
+                                            <div class="p-6 rounded-lg" style="background-color: #f0fdfa;">
+                                                <h4 class="text-xl font-bold" style="color: #0a9396;">👍 เจตคติของนักเรียน</h4>
+                                                <p class="text-gray-700 mt-1">มีความมั่นใจ, กล้าแสดงออก, และมีทัศนคติที่ดีต่อการอ่านเขียน ลดความวิตกกังวลในการเรียน</p>
+                                            </div>
+                                            <div class="p-6 rounded-lg" style="background-color: #f0fdfa;">
+                                                <h4 class="text-xl font-bold" style="color: #0a9396;">📚 พฤติกรรมการเรียนรู้</h4>
+                                                <p class="text-gray-700 mt-1">สามารถเชื่อมโยงทักษะการอ่านเขียนไปใช้เรียนรู้วิชาอื่นๆ ได้ดีขึ้น และสรุปองค์ความรู้พื้นฐานได้</p>
+                                            </div>
+                                            <div class="p-6 rounded-lg" style="background-color: #f0fdfa;">
+                                                <h4 class="text-xl font-bold" style="color: #0a9396;">🏡 ความสัมพันธ์บ้านและโรงเรียน</h4>
+                                                <p class="text-gray-700 mt-1">เกิดความร่วมมือเชิงบวก ทำให้การแก้ปัญหาเป็นไปอย่างต่อเนื่องทั้งที่โรงเรียนและที่บ้าน</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                        
+                         <section id="integration" class="mb-8">
+                               <h2 class="text-3xl font-bold text-center mb-8" style="color: #005f73;">บทสรุปเชิงบูรณาการ: "กระบวนการสร้างคน" สู่ "การแก้ปัญหาที่ยั่งยืน"</h2>
+                               <div class="bg-white p-8 rounded-2xl shadow-lg">
+                                    <div class="flex flex-col md:flex-row items-center justify-center text-center gap-4">
+                                        <div class="p-6 border-2 rounded-lg" style="border-color: #94d2bd;">
+                                            <h3 class="text-xl font-bold" style="color: #005f73;">PLC + Design Thinking</h3>
+                                            <p class="font-semibold" style="color: #0a9396;">(เครื่องมือสร้างศักยภาพครู)</p>
+                                            <p>คือ "กระบวนการทำงาน" (The How) ที่ทรงพลังสำหรับครู</p>
+                                        </div>
+                                        <div class="arrow text-2xl md:text-4xl text-teal-400">➡️</div>
+                                        <div class="p-6 border-2 rounded-lg" style="border-color: #ee9b00;">
+                                             <h3 class="text-xl font-bold" style="color: #ca6702;">ปัญหาการอ่านไม่ออก</h3>
+                                             <p class="font-semibold" style="color: #bb3e03;">(โจทย์หลักในการขับเคลื่อน)</p>
+                                             <p>คือ "เป้าหมายที่ชัดเจน" (The What) ที่ท้าทาย</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-center my-4"><div class="arrow text-teal-400">↓</div></div>
+                                    <div class="p-6 bg-gray-100 rounded-lg text-center max-w-md mx-auto">
+                                        <h3 class="text-xl font-bold" style="color: #001219;">บริหารจัดการด้วย PDCA Cycle</h3>
+                                        <p class="font-semibold text-gray-700">(กรอบการบริหารในภาพรวม)</p>
+                                        <p>เพื่อให้เกิดการพัฒนาอย่างต่อเนื่องและเป็นระบบ</p>
+                                    </div>
+                                    <p class="text-center text-lg mt-8 text-gray-800"><strong>ดังนั้น</strong> ความสำเร็จของโครงการแก้ปัญหาการอ่านเขียน (ประเด็นที่ 2) จึงขึ้นอยู่กับความเข้มแข็งของกระบวนการพัฒนาครู (ประเด็นที่ 1) อย่างแยกไม่ออก</p>
+                               </div>
+                        </section>
+                    </main>
+                    <footer class="text-center mt-12 pt-8 border-t" style="border-color: #94d2bd;">
+                          <p class="text-lg font-bold" style="color: #005f73;">โรงเรียนร่ำเปิงวิทยา</p>
+                          <p class="text-gray-600">เปลี่ยน "ปัญหา" ให้กลายเป็น "โอกาส" เพื่อยกระดับคุณภาพการเรียนรู้อย่างยั่งยืน</p>
+                    </footer>
+                </div>
+            </div>
+
+            <div id="area1" class="content-section space-y-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">1.1 การวางแผนพัฒนามาตรฐานการเรียนรู้ของผู้เรียน</h3>
+                    <p class="text-slate-600 mb-4">ดำเนินการพัฒนาแผนพัฒนาคุณภาพการศึกษาโดยวิเคราะห์จากบริบท (SWOT & PEST Analysis) และความต้องการของผู้มีส่วนเกี่ยวข้อง นำไปสู่แผนปฏิบัติการที่สอดคล้องกับวิสัยทัศน์ พร้อมจัดทำฐานข้อมูล Big Data เพื่อสนับสนุนการตัดสินใจ ส่งผลให้ผู้เรียนและครูมีส่วนร่วมและพึงพอใจในกิจกรรมต่างๆ เกินกว่าเป้าหมายที่ตั้งไว้</p>
+                    <div class="chart-container-large" style="height:400px;"><canvas id="chartArea1_1"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">1.2 การจัดทำและพัฒนาหลักสูตรสถานศึกษา</h3>
+                    <p class="text-slate-600 mb-4">พัฒนาหลักสูตรแกนกลางให้ทันสมัย สอดคล้องกับความต้องการของผู้เรียนและท้องถิ่น โดยเน้นอัตลักษณ์ชุมชน ทักษะชีวิต และทักษะอาชีพแห่งอนาคต (Future Skill) ส่งผลให้ครู 100% มีแผนการสอนที่สอดคล้องกับประเด็นท้าทาย และผู้เรียนมีผลสัมฤทธิ์และทักษะศตวรรษที่ 21 สูงกว่าเป้าหมาย</p>
+                    <div class="chart-container-large" style="height:350px;"><canvas id="chartArea1_2"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">1.3 การพัฒนากระบวนการจัดการเรียนรู้ที่เน้นผู้เรียนเป็นสำคัญ</h3>
+                    <p class="text-slate-600 mb-4">ริเริ่มพัฒนาครูผ่านกิจกรรม PLC ผสานแนวคิด Design Thinking เพื่อส่งเสริมการจัดการเรียนรู้เชิงรุก (Active Learning) และการวิเคราะห์ผู้เรียนรายบุคคล ส่งผลให้เกิดนวัตกรรมการสอน ห้องเรียนมีคุณภาพ และผู้เรียนมีความกระตือรือร้นในการเรียนรู้ บรรลุเป้าหมายทุกตัวชี้วัด</p>
+                    <div class="chart-container-large" style="height:500px;"><canvas id="chartArea1_3"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">1.4 การส่งเสริมการนำสื่อ นวัตกรรม และเทคโนโลยีมาใช้</h3>
+                    <p class="text-slate-600 mb-4">ส่งเสริมให้ครูพัฒนาและนำสื่อ นวัตกรรม และเทคโนโลยีมาใช้ในการจัดการเรียนรู้ผ่านกระบวนการ PLC และ Lesson Study ทำให้ครูและนักเรียนสามารถใช้สื่อได้อย่างมีประสิทธิภาพ ครูมีทักษะในการสร้างและผลิตสื่อของตนเอง และเป็นแบบอย่างให้ผู้อื่นได้</p>
+                    <div class="chart-container-large" style="height:350px;"><canvas id="chartArea1_4"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">1.5 การนิเทศ กำกับ ติดตาม และประกันคุณภาพการศึกษา</h3>
+                    <p class="text-slate-600 mb-4">จัดทำรูปแบบการนิเทศแบบมีส่วนร่วมผ่าน PLC และ Lesson Study พร้อมจัดทำรายงานการประเมินตนเอง (SAR) อย่างเป็นระบบ ส่งผลให้ผลสัมฤทธิ์ผู้เรียนสูงขึ้น และสถานศึกษาได้รับการประเมินคุณภาพระดับ "ยอดเยี่ยม" ซึ่งสูงกว่าเป้าหมายที่กำหนดไว้</p>
+                    <div class="chart-container-small" style="height:250px;"><canvas id="chartArea1_5"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">1.6 การศึกษา วิเคราะห์ เพื่อแก้ปัญหาและพัฒนายกระดับคุณภาพ</h3>
+                    <p class="text-slate-600 mb-4">ดำเนินการแก้ปัญหาและพัฒนาการจัดการเรียนรู้ผ่านกระบวนการ PLC และ Design Thinking 5 ขั้นตอน (เข้าใจ > กำหนด > ระดมความคิด > ออกแบบ > ทดสอบ) จนเกิดเป็นนวัตกรรมและครูต้นแบบ สามารถแก้ไขปัญหาผู้เรียนและยกระดับผลสัมฤทธิ์ได้จริง</p>
+                    <div class="chart-container-large" style="height:300px;"><canvas id="chartArea1_6"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ด้านที่ 1</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <img src="https://i.postimg.cc/pLyJ3MHs/546336-0.jpg" alt="ภาพกิจกรรม 1.1" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/gkzDq6BF/546333-0.jpg" alt="ภาพกิจกรรม 1.2" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/nzK4qH4h/546341-0.jpg" alt="ภาพกิจกรรม 1.3" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/brzQTKgH/546342-0.jpg" alt="ภาพกิจกรรม 1.4" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/MT5nf3Cf/553285-0.jpg" alt="ภาพกิจกรรม 1.5" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/jjzwtSvX/553286-0.jpg" alt="ภาพกิจกรรม 1.6" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                    </div>
+                </div>
+                <button data-hub-target="performance-hub" class="back-to-hub-btn w-full mt-4 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ผลการดำเนินงาน'</button>
+            </div>
+            <div id="area2" class="content-section space-y-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">2.1 การบริหารจัดการตามหลักธรรมาภิบาล</h3>
+                    <p class="text-slate-600 mb-4">จัดทำคู่มือการบริหารจัดการภาครัฐแนวใหม่และค่านิยมองค์กร "MIND" เพื่อใช้เป็นแนวทางในการบริหารงานทั้ง 4 ฝ่ายให้เป็นไปตามกฎหมาย โปร่งใส ตรวจสอบได้ ส่งผลให้ผู้เรียนและครูมีความพึงพอใจในการบริหารงานสูงถึง 95% เกินเป้าหมายที่ตั้งไว้</p>
+                    <div class="chart-container-small" style="height:200px;"><canvas id="chartArea2_1"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">2.2 การบริหารกิจการและส่งเสริมพัฒนาผู้เรียน</h3>
+                    <p class="text-slate-600 mb-4">พัฒนาระบบบริหารกิจการนักเรียนโดยใช้เทคโนโลยีและ Big Data เพื่อจัดการข้อมูลสารสนเทศ มีการทำงานร่วมกับกรรมการนักเรียนและเครือข่ายผู้ปกครองอย่างเป็นระบบ ส่งผลให้ครู 95% มีข้อมูลผู้เรียนพร้อมใช้ และผู้เรียนได้รับการพัฒนาและช่วยเหลือตามศักยภาพ</p>
+                    <div class="chart-container-small" style="height:250px;"><canvas id="chartArea2_2"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">2.3 การจัดระบบดูแลช่วยเหลือผู้เรียน</h3>
+                    <p class="text-slate-600 mb-4">พัฒนาระบบดูแลช่วยเหลือผู้เรียนผ่าน Big Data เพื่อสร้างความเสมอภาคและลดความเหลื่อมล้ำทางการศึกษา สามารถช่วยเหลือเด็กตามระบบ 5 ขั้นตอน ติดตามเด็กตกหล่น (Zero Dropout) และจัดการความปลอดภัยในสถานศึกษาได้ครอบคลุม ทำให้ประชากรวัयเรียน 98% ได้รับโอกาสทางการศึกษา</p>
+                    <div class="chart-container-large" style="height:300px;"><canvas id="chartArea2_3"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ด้านที่ 2</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <img src="https://i.postimg.cc/HxCFXtqQ/How-to-Learn-English-1.png" alt="ภาพกิจกรรม 2.1" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/s29Xb0DH/553294-0.jpg" alt="ภาพกิจกรรม 2.2" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/7PBCxc1p/553290-0.jpg" alt="ภาพกิจกรรม 2.3" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/SRtjD2Ny/553289-0.jpg" alt="ภาพกิจกรรม 2.4" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/vBb1BwNd/553287-0.jpg" alt="ภาพกิจกรรม 2.5" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/sx2vY9z6/553288-0.jpg" alt="ภาพกิจกรรม 2.6" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                    </div>
+                </div>
+                 <button data-hub-target="performance-hub" class="back-to-hub-btn w-full mt-4 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ผลการดำเนินงาน'</button>
+            </div>
+            <div id="area3" class="content-section space-y-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">3.1 การกำหนดนโยบาย กลยุทธ์ และนวัตกรรมทางการบริหาร</h3>
+                    <p class="text-slate-600 mb-4">ริเริ่มสร้างคู่มือและนวัตกรรมการบริหาร "B-Q-E" ที่สอดคล้องกับจุดเน้นของเขตพื้นที่ฯ และแผนกลยุทธ์ของโรงเรียน โดยใช้หลักการบริหารแบบมุ่งผลสัมฤทธิ์ (RBM) ส่งผลให้ครู 93% สามารถนำเทคโนโลยีไปใช้ในการสอนได้อย่างมีประสิทธิภาพ และผู้เรียนมีทักษะศตวรรษที่ 21 สูงกว่าเป้าหมาย</p>
+                    <div class="chart-container-small" style="height:250px;"><canvas id="chartArea3_1"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">3.2 การบริหารการเปลี่ยนแปลงและนวัตกรรมเพื่อพัฒนาสถานศึกษา</h3>
+                    <p class="text-slate-600 mb-4">สร้างและนำนวัตกรรม B-Q-E มาใช้ในการบริหารงาน ควบคู่กับการใช้เทคโนโลยีดิจิทัลในการพัฒนาและประชาสัมพันธ์กิจกรรมต่างๆ ส่งเสริมการมีส่วนร่วมในการบริหารการเปลี่ยนแปลง ทำให้เกิดการพัฒนาสถานศึกษาอย่างยั่งยืน และมีความพึงพอใจต่อบริการสูงถึง 88%</p>
+                    <div class="chart-container-large" style="height:300px;"><canvas id="chartArea3_2"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ด้านที่ 3</h3>
+                     <div class="space-y-4">
+                        <div>
+                            <img src="https://i.postimg.cc/Gprvw8Gc/1757307485834.jpg" alt="ภาพกิจกรรม 3.1" class="rounded-lg shadow w-full object-contain bg-white">
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                            <img src="https://i.postimg.cc/WbhdtnXt/553291-0.jpg" alt="ภาพกิจกรรม 3.2" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                            <img src="https://i.postimg.cc/Gp1t71rs/553295-0.jpg" alt="ภาพกิจกรรม 3.3" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                            <img src="https://i.postimg.cc/xCfCQyXf/553296-0.jpg" alt="ภาพกิจกรรม 3.4" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                            <img src="https://i.postimg.cc/L40XdP2S/553300-0.jpg" alt="ภาพกิจกรรม 3.5" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                            <img src="https://i.postimg.cc/DZxzwJGq/553299-0.jpg" alt="ภาพกิจกรรม 3.6" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                        </div>
+                    </div>
+                </div>
+                 <button data-hub-target="performance-hub" class="back-to-hub-btn w-full mt-4 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ผลการดำเนินงาน'</button>
+            </div>
+            <div id="area4" class="content-section space-y-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">4.1 การสร้างและพัฒนาเครือข่ายเพื่อพัฒนาการเรียนรู้</h3>
+                    <p class="text-slate-600 mb-4">พัฒนาความร่วมมืออย่างสร้างสรรค์กับทุกภาคส่วนภายใต้กรอบ "บวร" (บ้าน วัด โรงเรียน) เพื่อเสริมสร้างคุณลักษณะอันพึงประสงค์ของผู้เรียน และร่วมมือกับเครือข่ายองค์กรการศึกษาเพื่อพัฒนาครูและนวัตกรรม ส่งผลให้ครู 93% ได้รับการช่วยเหลือจากเครือข่าย</p>
+                    <div class="chart-container-small" style="height:250px;"><canvas id="chartArea4_1"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">4.2 การจัดระบบการให้บริการในสถานศึกษา</h3>
+                    <p class="text-slate-600 mb-4">ริเริ่มจัดทำค่านิยมองค์กร "MIND" เป็นแนวทางในการให้บริการ และประสานความร่วมมือกับชุมชนในการระดมทรัพยากรเพื่อการศึกษาและงานจิตอาสา เช่น โครงการ "สุขาดี มีความสุข" ส่งผลให้นักเรียน ม.3 ศึกษาต่อในระดับสูงขึ้นถึง 84% และได้รับงบประมาณสนับสนุนจากภายนอกเกินเป้าหมาย</p>
+                    <div class="chart-container-large" style="height:400px;"><canvas id="chartArea4_2"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ด้านที่ 4</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <img src="https://i.postimg.cc/zvMXTs0v/553298-0.jpg" alt="ภาพกิจกรรม 4.1" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/P5DNQqGj/553293-0.jpg" alt="ภาพกิจกรรม 4.2" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/c42r3nbh/553292-0.jpg" alt="ภาพกิจกรรม 4.3" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/pL7JHcVR/546337-0.jpg" alt="ภาพกิจกรรม 4.4" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/1zkBpCbJ/546331-0.jpg" alt="ภาพกิจกรรม 4.5" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/7PBCxc1p/553290-0.jpg" alt="ภาพกิจกรรม 4.6" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                    </div>
+                </div>
+                 <button data-hub-target="performance-hub" class="back-to-hub-btn w-full mt-4 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ผลการดำเนินงาน'</button>
+            </div>
+            <div id="area5" class="content-section space-y-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">5.1 การพัฒนาตนเองและวิชาชีพ</h3>
+                    <p class="text-slate-600 mb-4">จัดทำแผนพัฒนาตนเอง (ID PLAN) อย่างเป็นระบบและต่อเนื่อง เพื่อเพิ่มพูนทักษะด้านการบริหาร, การใช้ภาษา, และเทคโนโลยีดิจิทัล และเป็นผู้นำในการแลกเปลี่ยนเรียนรู้ทางวิชาชีพ ส่งผลให้สถานศึกษาเป็นแบบอย่างที่ดี และครูมีความพึงพอใจต่อการบริหารงานสูงถึง 83%</p>
+                    <div class="chart-container-large" style="height:300px;"><canvas id="chartArea5_1"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-2">5.2 การนำความรู้ทักษะมาใช้ในการพัฒนาสถานศึกษา</h3>
+                    <p class="text-slate-600 mb-4">นำความรู้และทักษะที่ได้จากการพัฒนาตนเอง มาสร้างเป็นนวัตกรรมการบริหารงานบุคคล คือ "กิจกรรม PLC ผสานแนวคิด Design Thinking" ซึ่งถูกนำไปปฏิบัติจริงและใช้เป็นส่วนหนึ่งของกระบวนการประเมิน PA ของครู ส่งผลให้ครู 84% เข้าร่วม PLC อย่างต่อเนื่อง และเกิดนวัตกรรมที่ใช้งานได้จริง</p>
+                    <div class="chart-container-large" style="height:400px;"><canvas id="chartArea5_2"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ด้านที่ 5</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <img src="https://i.postimg.cc/L4zCVS9f/546320-0.jpg" alt="ภาพกิจกรรม 5.1" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/LsnQkZ56/546313-0.jpg" alt="ภาพกิจกรรม 5.2" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/JzTdBQ12/546317-0.jpg" alt="ภาพกิจกรรม 5.3" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/7ZLKDTgM/546323-0.jpg" alt="ภาพกิจกรรม 5.4" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/6p1YQ5cs/546325-0.jpg" alt="ภาพกิจกรรม 5.5" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/90VBk4m9/546329-0.jpg" alt="ภาพกิจกรรม 5.6" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                    </div>
+                </div>
+                 <button data-hub-target="performance-hub" class="back-to-hub-btn w-full mt-4 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ผลการดำเนินงาน'</button>
+            </div>
+            <div id="challenge1" class="content-section bg-white p-6 rounded-lg shadow">
+                <h2 class="text-2xl font-bold text-red-800 mb-4">ประเด็นท้าทายที่ 1: การขับเคลื่อน PLC ผสาน Design Thinking เพื่อพัฒนาวิชาชีพครู</h2>
+                <div class="space-y-4 text-slate-700">
+                    <h3 class="font-semibold text-lg text-slate-800">1. สภาพปัญหา</h3>
+                    <p>ครูมีภาระงานหลากหลาย ทำให้เวลาในการออกแบบการจัดการเรียนรู้และพัฒนาทักษะการสอนมีจำกัด ส่งผลให้การสอนยังอิงกับรูปแบบดั้งเดิม ขาดนวัตกรรม และการทำงานเป็นทีมยังไม่เข้มแข็งเพียงพอ การแลกเปลี่ยนเรียนรู้ยังไม่เป็นระบบ</p>
+                    <h3 class="font-semibold text-lg text-slate-800">2. วัตถุประสงค์</h3>
+                    <ul class="list-disc pl-6">
+                        <li>เพื่อพัฒนารูปแบบชุมชนการเรียนรู้ทางวิชาชีพ (PLC) ที่ส่งเสริมการใช้กระบวนการคิดเชิงออกแบบ (Design Thinking) สำหรับครู</li>
+                        <li>เพื่อศึกษาประสิทธิผลของรูปแบบ PLC ดังกล่าวในการส่งเสริมความสามารถการสร้างสรรค์นวัตกรรมการสอนของครู</li>
+                    </ul>
+                    <h3 class="font-semibold text-lg text-slate-800">3. กระบวนการและขั้นตอน</h3>
+                    <p>ริเริ่มสร้างกระบวนการพัฒนาบทเรียนร่วมกัน (Lesson Study) โดยใช้แนวคิด Design Thinking 5 ขั้นตอน (Empathize, Define, Ideate, Prototype, Test) ผ่านวงจร PLC เพื่อให้เกิดการวิเคราะห์ วางแผน นำไปใช้ และสะท้อนผลอย่างเป็นระบบ จนเกิดเป็นครูต้นแบบ (Model Teacher)</p>
+                    
+                    <h3 class="font-semibold text-lg text-slate-800">4. ผลลัพธ์การพัฒนาที่คาดหวัง</h3>
+                    <p><strong>ด้านครู:</strong> เกิดการทำงานแบบร่วมมือ (Collaborative Collegiality), พัฒนาทักษะการเขียนแผนฯ ที่มีคุณภาพ, มีความมั่นใจในการสอน, และเปิดใจรับการเปลี่ยนแปลง</p>
+                    <p><strong>ด้านนักเรียน:</strong> เกิดการเรียนรู้เชิงรุก (Active Learning), มีความกระตือรือร้นในการเรียน, สามารถทำงานร่วมกัน และสร้างองค์ความรู้ได้ด้วยตนเอง</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow mt-8">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ประเด็นท้าทายที่ 1</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <img src="https://i.postimg.cc/LXF1d1pv/1.jpg" alt="ภาพกิจกรรม 1" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                        <img src="https://i.postimg.cc/sfK7Fggz/1668740838661.jpg" alt="ภาพกิจกรรม 2" class="rounded-lg shadow object-contain h-64 w-full bg-white">
+                    </div>
+                </div>
+                 <button data-hub-target="challenges-hub" class="back-to-hub-btn w-full mt-8 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ประเด็นท้าทาย'</button>
+            </div>
+            <div id="challenge2" class="content-section bg-white p-6 rounded-lg shadow">
+                <h2 class="text-2xl font-bold text-red-800 mb-4">ประเด็นท้าทายที่ 2: แก้ไขปัญหาการอ่านไม่ออก เขียนไม่ได้ และอ่านไม่คล่อง</h2>
+                <div class="space-y-4 text-slate-700">
+                    <h3 class="font-semibold text-lg text-slate-800">1. สภาพปัญหา</h3>
+                    <p>นักเรียนระดับชั้น ป.1-3 จำนวนหนึ่งยังมีปัญหาการอ่านเขียน โดยมีสาเหตุจาก 4 ปัจจัยหลัก: 1) ด้านครู (สอนไม่ตรงวิชาเอก, ภาระงานมาก) 2) ด้านครอบครัว (ไม่ส่งเสริมการอ่าน, ใช้ภาษาถิ่น) 3) ด้านกระบวนการจัดการเรียนรู้ (ขาดสื่อที่ทันสมัย) และ 4) ด้านผู้เรียน (ภาวะบกพร่องทางการเรียนรู้)</p>
+                    <h3 class="font-semibold text-lg text-slate-800">2. วัตถุประสงค์</h3>
+                    <ul class="list-disc pl-6">
+                        <li>เพื่อพัฒนาทักษะการอ่านเขียนของนักเรียน ป.1-3 ให้ถูกต้องและเข้าใจเนื้อหา</li>
+                        <li>เพื่อยกระดับผลสัมฤทธิ์ทางการเรียนด้านการอ่านเขียน</li>
+                        <li>เพื่อพัฒนาศักยภาพครูในการจัดการเรียนรู้ด้านภาษาไทย</li>
+                        <li>เพื่อสร้างความร่วมมือกับผู้ปกครองและชุมชนในการส่งเสริมการอ่าน</li>
+                    </ul>
+                    <h3 class="font-semibold text-lg text-slate-800">3. กระบวนการแก้ไขปัญหา</h3>
+                    <p>ใช้ "วงจรเดมมิ่ง (PDCA Cycle)" ในการดำเนินโครงการ "โรงเรียนปลอดนักเรียนอ่านไม่ออก เขียนไม่ได้" โดยมีขั้นตอนคือ</p>
+                    <ul class="list-disc pl-6">
+                        <li><strong>Plan:</strong> วิเคราะห์สถานการณ์, คัดกรองกลุ่มเสี่ยง, และวางแผนพัฒนาร่วมกับทุกฝ่าย</li>
+                        <li><strong>Do:</strong> จัดกิจกรรม "อ่านสนุก คิดเป็น เขียนคล่อง", อบรมครูผ่าน PLC, ใช้เทคโนโลยี และส่งเสริมการอ่านที่บ้าน</li>
+                        <li><strong>Check:</strong> ตรวจสอบและประเมินผลความก้าวหน้าทุกไตรมาส ผ่านแบบทดสอบและการสังเกต</li>
+                        <li><strong>Act:</strong> นำผลมาปรับปรุงแผน, พัฒนานวัตกรรม และสร้างแผนระยะยาวเพื่อให้เกิดความยั่งยืน</li>
+                    </ul>
+                    <h3 class="font-semibold text-lg text-slate-800">4. ผลลัพธ์การพัฒนาที่คาดหวัง</h3>
+                    <p><strong>เชิงปริมาณ:</strong> นักเรียน 90% อ่านออกเขียนได้ตามเกณฑ์, ลดอัตรานักเรียนที่อ่านไม่คล่องลง 80%, ครู 90% ได้รับการอบรม, และผู้ปกครอง 80% มีส่วนร่วม</p>
+                    <p><strong>เชิงคุณภาพ:</strong> นักเรียนมีความมั่นใจและรักการอ่าน, ครูมีความเชี่ยวชาญในการสอน, และเกิดความสัมพันธ์ที่ดีระหว่างโรงเรียนกับครอบครัว</p>
+                </div>
+                 <div class="bg-white p-6 rounded-lg shadow mt-8">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">ภาพกิจกรรม ประเด็นท้าทายที่ 2</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <img src="https://i.postimg.cc/52TgTqSD/1757309284817.jpg" alt="ภาพกิจกรรม 2.1" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/xTH1L9FH/269010-0.jpg" alt="ภาพกิจกรรม 2.2" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/1z1Rv22T/269005_0.jpg" alt="ภาพกิจกรรม 2.3" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/vm7YkXdm/269011_0.jpg" alt="ภาพกิจกรรม 2.4" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/V6Yf8MYW/269013_0.jpg" alt="ภาพกิจกรรม 2.5" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                        <img src="https://i.postimg.cc/hvvKJBQJ/269025_0.jpg" alt="ภาพกิจกรรม 2.6" class="rounded-lg shadow object-contain h-48 w-full bg-white">
+                    </div>
+                </div>
+                 <button data-hub-target="challenges-hub" class="back-to-hub-btn w-full mt-8 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ประเด็นท้าทาย'</button>
+            </div>
+            <div id="linking" class="content-section bg-white p-6 rounded-lg shadow">
+                <h2 class="text-2xl font-bold text-red-800 mb-4">การเชื่อมโยง 2 ประเด็นท้าทายในเชิงวิชาการ</h2>
+                <div class="space-y-4 text-slate-700 leading-relaxed">
+                    <p>การพัฒนาประเด็นท้าทายทั้งสองเรื่องมีความสัมพันธ์เชิงเหตุและผลที่เกื้อกูลกันอย่างชัดเจน โดยประเด็นท้าทายที่ 1 เรื่อง **"การขับเคลื่อน PLC ผสาน Design Thinking"** ถือเป็น **"กระบวนการพื้นฐาน (Enabling Process)"** ที่สร้างศักยภาพและความพร้อมให้กับบุคลากรครู ซึ่งเป็นปัจจัยสำคัญที่ส่งผลโดยตรงต่อความสำเร็จของประเด็นท้าทายที่ 2 เรื่อง **"การแก้ไขปัญหาการอ่านไม่ออกเขียนไม่ได้"**</p>
+                    <p class="font-semibold">ในทางวิชาการ สามารถอธิบายความเชื่อมโยงได้ดังนี้:</p>
+                    <ul class="list-decimal pl-6 space-y-3">
+                        <li><strong>การพัฒนาครูก่อนการพัฒนาผู้เรียน:</strong> หลักการสำคัญของการพัฒนาสถานศึกษาคือ การยกระดับคุณภาพครู (Teacher Quality) เป็นอันดับแรก การสร้างชุมชนการเรียนรู้ทางวิชาชีพ (PLC) ที่แข็งแกร่งในประเด็นท้าทายที่ 1 ช่วยให้ครูมีสมรรถนะที่สูงขึ้นในการวิเคราะห์ปัญหา, ออกแบบการสอน, และทำงานร่วมกัน ซึ่งเป็นทักษะที่จำเป็นอย่างยิ่งในการจะไปแก้ไขปัญหาที่ซับซ้อนของผู้เรียนในประเด็นท้าทายที่ 2</li>
+                        <li><strong>Design Thinking เป็นเครื่องมือแก้ปัญหาที่ตรงจุด:</strong> กระบวนการคิดเชิงออกแบบที่ครูได้เรียนรู้ในประเด็นที่ 1 เน้นการทำความเข้าใจผู้เรียนเป็นศูนย์กลาง (Empathize) และการนิยามปัญหาที่แท้จริง (Define) ซึ่งทำให้ครูสามารถวิเคราะห์สาเหตุของปัญหาการอ่านเขียนของนักเรียนแต่ละคนได้อย่างลึกซึ้ง และนำไปสู่การออกแบบวิธีการสอน (Ideate, Prototype, Test) ที่ตอบจทย์รายบุคคล แทนการใช้วิธีสอนแบบเดียวกันกับทุกคน</li>
+                        <li><strong>PLC คือกลไกขับเคลื่อนที่ยั่งยืน:</strong> การแก้ปัญหาการอ่านเขียนต้องอาศัยความต่อเนื่องและร่วมมือกัน การมีวงจร PLC ที่ทำงานอย่างสม่เสมอในประเด็นที่ 1 ทำให้เกิดการแลกเปลี่ยนเรียนรู้, สะท้อนผล, และปรับปรุงวิธีการสอนอยู่ตลอดเวลา ซึ่งเป็นกลไกที่รับประกันว่าการดำเนินโครงการในประเด็นท้าทายที่ 2 จะไม่หยุดนิ่งและมีการพัฒนาอย่างต่อเนื่อง</li>
+                    </ul>
+                    <div class="mt-8 pt-6 border-t">
+                        <h3 class="text-xl font-bold text-center text-red-800 mb-6">ความเชื่อมโยงเชิงกระบวนการ</h3>
+                        <div class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-0 text-center">
+                            <div class="w-full md:w-1/3 p-4 bg-red-50 border-2 border-red-200 rounded-lg shadow-sm">
+                                <h4 class="font-bold text-red-900">ประเด็นท้าทายที่ 1 (ปัจจัยนำเข้า)</h4>
+                                <p class="text-sm mt-2">สร้างครูคุณภาพสูงผ่าน PLC และ Design Thinking</p>
+                                <p class="mt-2 font-semibold text-slate-700">ผลลัพธ์: ครูมีทักษะการสอนเชิงรุกและนวัตกรรม</p>
+                            </div>
+                            <div class="w-full md:w-auto flex items-center justify-center">
+                                <div class="text-5xl text-red-400 mx-4 transform -rotate-90 md:rotate-0">&rarr;</div>
+                            </div>
+                            <div class="w-full md:w-1/3 p-4 bg-red-50 border-2 border-red-200 rounded-lg shadow-sm">
+                                <h4 class="font-bold text-red-900">ประเด็นท้าทายที่ 2 (ผลลัพธ์)</h4>
+                                <p class="text-sm mt-2">ครูนำทักษะมาใช้แก้ปัญหาการอ่านเขียนของผู้เรียน</p>
+                                <p class="mt-2 font-semibold text-slate-700">ผลลัพธ์: นักเรียนอ่านออกเขียนได้และมีผลสัมฤทธิ์สูงขึ้น</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                 <button data-hub-target="challenges-hub" class="back-to-hub-btn w-full mt-8 px-6 py-3 bg-slate-600 text-white font-bold rounded-lg shadow-md hover:bg-slate-700 transition">กลับไปที่เมนู 'ประเด็นท้าทาย'</button>
+            </div>
+        </main>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const chartData = {
+                area1: {
+                    sub1: { labels: ['ผู้เรียน: เข้าร่วมกิจกรรม', 'ผู้เรียน: พึงพอใจกิจกรรม', 'ผู้เรียน: ผ่านการประเมิน', 'ผู้เรียน: ผ่านเกณฑ์คุณลักษณะ', 'ครู: มีแผนฯ เน้นผู้เรียน', 'ครู: เข้าร่วมกิจกรรม', 'ครู: พึงพอใจกิจกรรม', 'สถานศึกษา: แผนพัฒนาคุณภาพฯ สอดคล้อง', 'สถานศึกษา: แผนปฏิบัติการฯ สอดคล้อง', 'สถานศึกษา: มี Big Data'], target: [80, 80, 80, 80, 80, 85, 80, 80, 80, 80], achieved: [84, 84, 85, 84, 84, 89, 85, 84, 84, 85] },
+                    sub2: { labels: ['ผู้เรียน: มีผลสัมฤทธิ์ตามเป้า', 'ผู้เรียน: พัฒนาทักษะอาชีพ', 'ผู้เรียน: มีทักษะศตวรรษที่ 21', 'ครู: มีกลุ่มหลักสูตรสาระ', 'ครู: จัดทำแผน Active Learning', 'ครู: มีแผนสอดคล้องประเด็นท้าทาย', 'สถานศึกษา: มีหลักสูตรฐานฯ', 'สถานศึกษา: มีหลักสูตรท้องถิ่น', 'ผู้มีส่วนเกี่ยวข้องพึงพอใจหลักสูตร'], target: [75, 70, 75, 80, 90, 95, 80, 80, 70], achieved: [80, 74, 80, 84, 95, 100, 84, 84, 74] },
+                    sub3: { labels: ['ผู้เรียน: ผลสัมฤทธิ์สูงขึ้น', 'ผู้เรียน: แสดงทักษะศตวรรษที่ 21', 'ผู้เรียน: กระตือรือร้น/มีส่วนร่วม', 'ผู้เรียน: พัฒนาทักษะอ่านเขียน', 'ผู้เรียน: ได้รับการประเมินสอดคล้อง', 'ครู: ได้รับการพัฒนาต่อเนื่อง', 'ครู: เข้าร่วม PLC', 'ครู: มีแผนวิเคราะห์รายบุคคล', 'ครู: ออกแบบกิจกรรม/สื่อ', 'ครู: จัดห้องเรียนคุณภาพ', 'สถานศึกษา: มีรายงานผลนิเทศ', 'สถานศึกษา: ครูมีนวัตกรรม', 'สถานศึกษา: ห้องเรียนคุณภาพใช้งานจริง'], target: [80, 80, 80, 80, 80, 70, 80, 80, 80, 80, 90, 80, 80], achieved: [84, 84, 84, 84, 84, 74, 84, 84, 84, 84, 94, 85, 84] },
+                    sub4: { labels: ['ผู้เรียน: มีส่วนร่วมผ่านสื่อ', 'ผู้เรียน: มีส่วนร่วมผลิตสื่อ', 'ผู้เรียน: พึงพอใจการใช้สื่อ', 'ครู: มีทักษะสร้าง/ผลิตสื่อ', 'ครู: รายงานการใช้สื่อ', 'ครู: เป็นแบบอย่างผลิตสื่อ', 'ผู้มีส่วนเกี่ยวข้อง/สถานศึกษา: พึงพอใจสื่อ', 'ผู้มีส่วนเกี่ยวข้อง/สถานศึกษา: ความพร้อมสื่อ/เทคโนฯ'], target: [80, 80, 80, 80, 80, 80, 80, 80], achieved: [83, 84, 84, 84, 85, 85, 85, 84] },
+                    sub5: { labels: ['ผู้เรียน: ผลสัมฤทธิ์สูงขึ้น (นิเทศ/PLC)', 'ครู: ได้รับนิเทศแบบมีส่วนร่วม', 'ครู: นำผลนิเทศไปพัฒนา', 'สถานศึกษา: ความครอบคลุมระบบนิเทศ', 'สถานศึกษา: SAR ระดับยอดเยี่ยม'], target: [80, 80, 80, 80, 90], achieved: [84, 84, 85, 84, 94] },
+                    sub6: { labels: ['ผู้เรียน: ได้รับการแก้ไขปัญหา', 'ผู้เรียน: ผลสัมฤทธิ์สูงขึ้น', 'ครู: แลกเปลี่ยนเรียนรู้ (PLC)', 'ครู: มีนวัตกรรมใช้งานจริง', 'ครู: จัดทำวิจัยในชั้นเรียน', 'สถานศึกษา: มีรายงานแก้ปัญหา (PLC)', 'สถานศึกษา: มีครูต้นแบบ'], target: [80, 80, 80, 80, 80, 80, 80], achieved: [85, 85, 84, 85, 85, 84, 85] }
+                },
+                area2: {
+                    sub1: { labels: ['ผู้เรียน: พึงพอใจการจัดการเรียนรู้', 'ครู: พึงพอใจการบริหารงาน', 'สถานศึกษา: ระบบบริหารภาครัฐแนวใหม่'], target: [90, 90, 80], achieved: [95, 95, 84] },
+                    sub2: { labels: ['ผู้เรียน: ได้รับการพัฒนาตามศักยภาพ', 'ผู้เรียน: ได้รับการติดตามช่วยเหลือ', 'ครู: มีข้อมูลสารสนเทศผู้เรียน', 'สถานศึกษา: ความร่วมมือจากภายนอก'], target: [80, 80, 90, 80], achieved: [84, 84, 95, 84] },
+                    sub3: { labels: ['ผู้เรียน: ได้รับโอกาสทางการศึกษา', 'ผู้เรียน: ได้รับการติดตามช่วยเหลือ (5 ขั้นตอน)', 'ผู้เรียน/ผู้ปกครอง/ชุมชน: พึงพอใจระบบดูแล', 'ครู: มีข้อมูลรายบุคคลครบถ้วน', 'ครู: นำข้อมูลไปใช้พัฒนา', 'สถานศึกษา: ระบบดูแลเป็นที่ประจักษ์', 'สถานศึกษา: ความพร้อม Big Data'], target: [95, 80, 90, 80, 80, 80, 80], achieved: [98, 84, 93, 84, 85, 84, 84] }
+                },
+                area3: {
+                    sub1: { labels: ['ผู้เรียน: มีทักษะศตวรรษที่ 21', 'ผู้เรียน: ได้รับบริการคุณภาพ (RBM)', 'ครู: ใช้เทคโนโลยีในการสอน', 'สถานศึกษา: มีนโยบาย-แผนสอดคล้อง'], target: [80, 80, 90, 80], achieved: [84, 83, 93, 84] },
+                    sub2: { labels: ['ผู้เรียน: มีทักษะใช้เทคโนโลยี', 'ผู้เรียน: มีทักษะชีวิต (อัตลักษณ์ชุมชน)', 'ผู้เรียน: มีทักษะชีวิต/อาชีพ', 'ผู้เรียน: พึงพอใจบริการการศึกษา', 'ครู: ใช้เทคโนโลยีดิจิทัล', 'สถานศึกษา: มีนวัตกรรมการบริหาร'], target: [80, 80, 80, 85, 80, 80], achieved: [83, 84, 83, 88, 83, 85] }
+                },
+                area4: {
+                    sub1: { labels: ['ผู้เรียน: มีคุณลักษณะอันพึงประสงค์', 'ครู: ได้รับการช่วยเหลือจากเครือข่าย', 'สถานศึกษา: ประชุมผู้ปกครอง/คกก.', 'สถานศึกษา: มีเครือข่ายผู้ปกครอง/ชุมชน', 'สถานศึกษา: มีเครือข่ายพัฒนาคุณภาพ'], target: [80, 90, 80, 80, 80], achieved: [84, 93, 84, 84, 83] },
+                    sub2: { labels: ['ผู้เรียน: พึงพอใจบริการ', 'ผู้เรียน: มีสุขภาวะที่ดี', 'ผู้เรียน: ได้รับการแก้ไขปัญหาสุขภาพ', 'ผู้เรียน: ม.3 ศึกษาต่อ', 'ผู้เรียน: ได้รับทุนการศึกษา', 'ครู: พึงพอใจค่านิยมองค์กร', 'ครู: ได้รับการช่วยเหลือจากเครือข่าย', 'สถานศึกษา: บูรณาการทำงานกับเครือข่าย', 'สถานศึกษา: ได้รับงบสนับสนุน'], target: [60, 60, 80, 80, 80, 80, 80, 80, 80], achieved: [63, 63, 80, 84, 85, 83, 84, 84, 84] }
+                },
+                area5: {
+                    sub1: { labels: ['ผู้เรียน: ผลสัมฤทธิ์สูงขึ้น', 'ผู้เรียน: เป็นไปตามเกณฑ์', 'ผู้เรียน: ได้รับการพัฒนา/แก้ปัญหา', 'ครู: พึงพอใจกระบวนการทำงาน', 'ครู: พึงพอใจการบริหาร', 'สถานศึกษา: ผ่านประเมินคุณภาพภายใน', 'สถานศึกษา: เป็นแบบอย่างที่ดี'], target: [70, 80, 80, 70, 80, 80, 80], achieved: [74, 83, 83, 73, 83, 84, 84] },
+                    sub2: { labels: ['ผู้เรียน: ผลสัมฤทธิ์สูงขึ้น (เชิงรุก)', 'ผู้เรียน: เป็นไปตามเกณฑ์', 'ผู้เรียน: ได้รับการพัฒนา/แก้ปัญหา', 'ครู: เข้าร่วม PLC', 'ครู: มีนวัตกรรมใช้งานจริง', 'ครู: เข้าใจ Design Thinking', 'ครู: ประเมินตาม PA ครบถ้วน', 'สถานศึกษา: คุณภาพกระบวนการ PLC', 'สถานศึกษา: มีรูปแบบประเมิน PA'], target: [70, 80, 80, 80, 80, 80, 80, 80, 80], achieved: [74, 83, 83, 84, 83, 83, 84, 84, 83] }
+                }
+            };
+            
+            const createChart = (ctx, labels, targetData, achievedData, colors) => {
+                return new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'เป้าหมาย',
+                            data: targetData,
+                            backgroundColor: colors.targetBg,
+                            borderColor: colors.targetBorder,
+                            borderWidth: 1
+                        }, {
+                            label: 'ผลสำเร็จ',
+                            data: achievedData,
+                            backgroundColor: colors.achievedBg,
+                            borderColor: colors.achievedBorder,
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { beginAtZero: true, grid: { color: '#e2e8f0' }, ticks: { font: { family: "'Sarabun', sans-serif" } } },
+                            y: { grid: { display: false }, ticks: { font: { family: "'Sarabun', sans-serif", size: 11 } } }
+                        },
+                        plugins: {
+                            legend: { position: 'top', labels: { font: { family: "'Sarabun', sans-serif", size: 14 } } },
+                            tooltip: { titleFont: { family: "'Sarabun', sans-serif" }, bodyFont: { family: "'Sarabun', sans-serif" } }
+                        }
+                    }
+                });
+            };
+
+            const chartColors = { 
+                targetBg: 'rgba(220, 38, 38, 0.25)', 
+                targetBorder: 'rgba(220, 38, 38, 0.4)', 
+                achievedBg: 'rgba(185, 28, 28, 0.75)', 
+                achievedBorder: 'rgba(185, 28, 28, 1)'
+            };
+            
+            const charts = {};
+
+            const initializeChartsForView = (viewId) => {
+                if (viewId.startsWith('area')) {
+                    const area = chartData[viewId];
+                    if (!area) return;
+                    Object.keys(area).forEach((subKey, index) => {
+                        const chartId = `chart${viewId.charAt(0).toUpperCase() + viewId.slice(1)}_${index + 1}`;
+                        const chartSubData = area[subKey];
+                        if (chartSubData && !charts[chartId]) {
+                            const ctx = document.getElementById(chartId)?.getContext('2d');
+                            if (ctx) {
+                               charts[chartId] = createChart(ctx, chartSubData.labels, chartSubData.target, chartSubData.achieved, chartColors);
+                            }
+                        }
+                    });
+                } else if (viewId === 'challenge-process' && !charts.competencyChart) {
+                    const sarabunFont = { family: "'Sarabun', sans-serif" };
+                    const tooltipTitleCallback = (tooltipItems) => tooltipItems[0].chart.data.labels[tooltipItems[0].dataIndex];
+                    const competencyCtx = document.getElementById('competencyChart')?.getContext('2d');
+                    if(competencyCtx) {
+                        charts.competencyChart = new Chart(competencyCtx, {
+                            type: 'doughnut',
+                            data: { labels: ['สมรรถนะที่เพิ่มขึ้น', 'ฐานเดิม'], datasets: [{ label: 'การเปลี่ยนแปลงสมรรถนะครู', data: [21.5, 100 - 21.5], backgroundColor: ['#ee9b00', '#94d2bd'], borderColor: ['#ca6702', '#0a9396'], borderWidth: 2, hoverOffset: 4 }] },
+                            options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { font: { ...sarabunFont, size: 14 }}}, tooltip: { callbacks: { title: tooltipTitleCallback, label: context => `${context.dataset.label || ''}: ${context.parsed.toFixed(1)}%` }, bodyFont: { ...sarabunFont, size: 14 }, titleFont: { ...sarabunFont, size: 16, weight: 'bold' } }, title: { display: true, text: '+21.5%', position: 'top', align: 'center', font: { size: 36, weight: 'bold', ...sarabunFont }, color: '#ca6702', padding: { top: 10, bottom: 0 } } } }
+                        });
+                    }
+                    const literacyCtx = document.getElementById('literacyStatusChart')?.getContext('2d');
+                    if(literacyCtx) {
+                        charts.literacyStatusChart = new Chart(literacyCtx, {
+                            type: 'bar',
+                            data: { labels: ['ก่อนเริ่มโครงการ', 'สิ้นสุดโครงการ'], datasets: [ { label: 'อ่านไม่ออก เขียนไม่ได้', data: [8, 0], backgroundColor: '#ae2012', }, { label: 'อ่านไม่คล่อง เขียนไม่คล่อง', data: [12, 2.5], backgroundColor: '#ee9b00', }, { label: 'อ่านออก เขียนได้', data: [80, 97.5], backgroundColor: '#94d2bd', } ] },
+                            options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: (tooltipItems) => tooltipItems[0].label }, bodyFont: { ...sarabunFont, size: 14 }, titleFont: { ...sarabunFont, size: 16, weight: 'bold' } }, legend: { position: 'bottom', labels: { font: { ...sarabunFont, size: 12 }}}}, scales: { x: { stacked: true, ticks: { font: sarabunFont } }, y: { stacked: true, ticks: { font: sarabunFont, callback: value => `${value}%` } } } }
+                        });
+                    }
+                    const parentCtx = document.getElementById('parentInvolvementChart')?.getContext('2d');
+                    if(parentCtx) {
+                        charts.parentInvolvementChart = new Chart(parentCtx, {
+                            type: 'bar',
+                            data: { labels: ['ก่อนเริ่มโครงการ', 'สิ้นสุดโครงการ'], datasets: [{ label: 'ผู้ปกครองเข้าร่วม (%)', data: [45, 85], backgroundColor: ['#94d2bd', '#0a9396'], borderColor: '#005f73', borderWidth: 1 }] },
+                            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: (tooltipItems) => tooltipItems[0].label, label: context => `ผู้ปกครองเข้าร่วม: ${context.parsed.y}%` }, bodyFont: { ...sarabunFont, size: 14 }, titleFont: { ...sarabunFont, size: 16, weight: 'bold' } } }, scales: { x: { ticks: { font: sarabunFont } }, y: { beginAtZero: true, max: 100, ticks: { font: sarabunFont, callback: value => `${value}%` } } } }
+                        });
+                    }
+                }
+            }
+
+            const allContentSections = document.querySelectorAll('.content-section');
+            const mainNavLinks = document.querySelectorAll('.main-nav-link');
+            const hubLinks = document.querySelectorAll('.hub-link');
+            const backToHubButtons = document.querySelectorAll('.back-to-hub-btn');
+
+            const showContent = (contentId) => {
+                allContentSections.forEach(section => {
+                    section.classList.toggle('active', section.id === contentId);
+                });
+                
+                const mainNavLink = document.querySelector(`[data-content-id="${contentId}"]`) 
+                    || document.querySelector(`[data-content-id="${document.getElementById(contentId)?.dataset.hub || ''}"]`);
+                
+                mainNavLinks.forEach(link => link.classList.remove('active'));
+                if(mainNavLink) mainNavLink.classList.add('active');
+
+                initializeChartsForView(contentId);
+                
+                document.getElementById('dashboard-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+            
+            mainNavLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const contentId = e.currentTarget.dataset.contentId;
+                    showContent(contentId);
+                });
+            });
+
+            hubLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const contentId = e.currentTarget.dataset.contentId;
+                    const detailSection = document.getElementById(contentId);
+                    if (detailSection) {
+                        const hub = e.currentTarget.closest('.content-section');
+                        if(hub) detailSection.dataset.hub = hub.id;
+                    }
+                    showContent(contentId);
+                });
+            });
+            
+            backToHubButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const hubId = e.currentTarget.dataset.hubTarget;
+                    showContent(hubId);
+                });
+            });
+
+        });
+    </script>
+
+</body>
+</html>
+
